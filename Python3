@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+WHATSAPP SPAM BOT - TERMUX EDITION
+Dioptimalkan untuk Termux di Android
+"""
+
+import os
+import sys
+import time
+import subprocess
+import json
+from datetime import datetime
+
+# ============================================
+# CEK DAN INSTALL DEPENDENSI OTOMATIS
+# ============================================
+
+def cek_python_version():
+    """Pastikan pakai Python 3"""
+    if sys.version_info[0] < 3:
+        print("❌ Gunakan Python 3! Jalankan: python3 spam_wa_termux.py")
+        sys.exit(1)
+    print(f"✅ Python {sys.version_info.major}.{sys.version_info.minor}")
+
+def cek_install_package(package):
+    """Install package jika belum ada"""
+    try:
+        __import__(package.replace('-', '_'))
+        return True
+    except ImportError:
+        print(f"📦 Menginstall {package}...")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", package])
+        return False
+
+def install_dependencies():
+    """Install semua dependency"""
+    print("="*60)
+    print("🔧 CEK DEPENDENSI")
+    print("="*60)
+    
+    # Package yang dibutuhkan
+    packages = ['pywhatkit', 'pyautogui', 'colorama']
+    
+    for pkg in packages:
+        try:
+            __import__(pkg.replace('-', '_'))
+            print(f"✅ {pkg} sudah terinstall")
+        except ImportError:
+            print(f"📥 Menginstall {pkg}...")
+            subprocess.check_call([sys.executable, "-m", "pip", "install", pkg])
+            print(f"✅ {pkg} berhasil diinstall")
+    
+    print("="*60)
+    print("✅ Semua dependensi siap!\n")
+
+# Install dependencies dulu
+install_dependencies()
+
+# ============================================
+# IMPORT LIBRARY
+# ============================================
+
+import pywhatkit as kit
+import pyautogui
+from colorama import init, Fore, Style
+
+init(autoreset=True)
+
+# ============================================
+# KONFIGURASI
+# ============================================
+
+CONFIG_FILE = "/sdcard/spam_config.json"
+
+config_default = {
+    "nomor_target": "+6281234567890",
+    "pesan": "Halo! Ini pesan otomatis.",
+    "jumlah": 10,
+    "delay": 8,
+    "wait_time": 20
+}
+
+def load_config():
+    """Load konfigurasi dari file"""
+    if os.path.exists(CONFIG_FILE):
+        with open(CONFIG_FILE, 'r') as f:
+            return json.load(f)
+    else:
+        with open(CONFIG_FILE, 'w') as f:
+            json.dump(config_default, f, indent=4)
+        return config_default
+
+def save_config(config):
+    """Simpan konfigurasi"""
+    with open(CONFIG_FILE, 'w') as f:
+        json.dump(config, f, indent=4)
+
+# ============================================
+# FUNGSI UTAMA
+# ============================================
+
+def tampilkan_banner():
+    """Banner"""
+    os.system('clear')
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "🤖 WHATSAPP SPAM BOT - TERMUX")
+    print(Fore.CYAN + "="*60)
+    print(Fore.WHITE + "📌 Gunakan dengan bijak!")
+    print(Fore.WHITE + "⚠️  Resiko akun diblokir permanen")
+    print(Fore.CYAN + "="*60 + "\n")
+
+def menu_utama():
+    """Menu"""
+    print(Fore.GREEN + "\n📋 MENU:")
+    print("1. 🔥 Kirim Spam Langsung")
+    print("2. 📅 Kirim dengan Jadwal")
+    print("3. 🎭 Pesan Variasi")
+    print("4. 👥 Banyak Nomor")
+    print("5. ⚙️  Ubah Konfigurasi")
+    print("6. 📊 Lihat Konfigurasi")
+    print("7. 🚪 Keluar")
+    print("-"*40)
+
+def kirim_spam(config):
+    """Kirim spam"""
+    os.system('clear')
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "🔥 KIRIM SPAM LANGSUNG")
+    print(Fore.CYAN + "="*60)
+    
+    nomor = input(Fore.WHITE + f"📱 Nomor [{config['nomor_target']}]: ") or config['nomor_target']
+    pesan = input(Fore.WHITE + f"💬 Pesan [{config['pesan']}]: ") or config['pesan']
+    jumlah = int(input(Fore.WHITE + f"🔢 Jumlah [{config['jumlah']}]: ") or config['jumlah'])
+    delay = int(input(Fore.WHITE + f"⏱️  Delay [{config['delay']}]: ") or config['delay'])
+    
+    print(Fore.CYAN + "="*60)
+    print(Fore.GREEN + f"🚀 Target: {nomor}")
+    print(Fore.GREEN + f"📝 Pesan: {pesan}")
+    print(Fore.GREEN + f"🔢 Jumlah: {jumlah}x")
+    print(Fore.GREEN + f"⏱️  Delay: {delay} detik")
+    print(Fore.CYAN + "="*60)
+    
+    confirm = input(Fore.RED + "⚠️  Yakin? (y/n): ")
+    if confirm.lower() != 'y':
+        print("❌ Dibatalkan!")
+        return
+    
+    print(Fore.YELLOW + "\n⏳ WhatsApp Web akan terbuka...")
+    print(Fore.YELLOW + "📱 Scan QR Code di browser!")
+    time.sleep(5)
+    
+    for i in range(jumlah):
+        try:
+            print(Fore.WHITE + f"\n📨 [{i+1}/{jumlah}] Mengirim...")
+            
+            kit.sendwhatmsg_instantly(
+                phone_no=nomor,
+                message=pesan,
+                wait_time=config['wait_time'],
+                tab_close=True,
+                close_time=2
+            )
+            
+            print(Fore.GREEN + f"✅ [{i+1}] Terkirim!")
+            
+            config['nomor_target'] = nomor
+            config['pesan'] = pesan
+            config['jumlah'] = jumlah
+            config['delay'] = delay
+            
+            if i < jumlah - 1:
+                print(Fore.YELLOW + f"⏳ Tunggu {delay} detik...")
+                time.sleep(delay)
+                
+        except Exception as e:
+            print(Fore.RED + f"❌ Gagal: {e}")
+            time.sleep(5)
+    
+    print(Fore.GREEN + "\n✅ Selesai!")
+    save_config(config)
+    input("Tekan Enter...")
+
+def kirim_variasi(config):
+    """Pesan variasi"""
+    os.system('clear')
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "🎭 PESAN VARIASI")
+    print(Fore.CYAN + "="*60)
+    
+    nomor = input(Fore.WHITE + f"📱 Nomor [{config['nomor_target']}]: ") or config['nomor_target']
+    jumlah = int(input(Fore.WHITE + f"🔢 Jumlah [{config['jumlah']}]: ") or config['jumlah'])
+    delay = int(input(Fore.WHITE + f"⏱️  Delay [{config['delay']}]: ") or config['delay'])
+    
+    variasi = [
+        "🔥 PROMO 50%! HARI INI!",
+        "🎉 GRATIS ONGKIR!",
+        "💎 VOUCHER Rp 100.000!",
+        "⚡ STOK TERBATAS!",
+        "🎁 BONUS GRATIS!",
+        "💰 CASHBACK 20%!",
+        "🌟 RATING 4.9/5!",
+        "📦 GRATIS SAMPLE!",
+        "🏆 PROMO 3 JAM LAGI!",
+        "🎯 DAPATKAN HADIAH!"
+    ]
+    
+    print(Fore.GREEN + f"🚀 Target: {nomor} | {jumlah}x pesan")
+    confirm = input(Fore.RED + "⚠️  Yakin? (y/n): ")
+    if confirm.lower() != 'y':
+        return
+    
+    print(Fore.YELLOW + "\n⏳ Membuka WhatsApp Web...")
+    time.sleep(5)
+    
+    for i in range(jumlah):
+        try:
+            idx = i % len(variasi)
+            pesan = variasi[idx]
+            print(Fore.WHITE + f"\n📨 [{i+1}] {pesan}")
+            
+            kit.sendwhatmsg_instantly(
+                phone_no=nomor,
+                message=pesan,
+                wait_time=config['wait_time'],
+                tab_close=True,
+                close_time=2
+            )
+            print(Fore.GREEN + f"✅ [{i+1}] Terkirim!")
+            
+            if i < jumlah - 1:
+                time.sleep(delay)
+                
+        except Exception as e:
+            print(Fore.RED + f"❌ Gagal: {e}")
+    
+    print(Fore.GREEN + "\n✅ Selesai!")
+    input("Tekan Enter...")
+
+def lihat_config():
+    """Lihat config"""
+    os.system('clear')
+    config = load_config()
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "📊 KONFIGURASI")
+    print(Fore.CYAN + "="*60)
+    print(Fore.WHITE + f"📱 Nomor: {Fore.GREEN}{config['nomor_target']}")
+    print(Fore.WHITE + f"💬 Pesan: {Fore.GREEN}{config['pesan']}")
+    print(Fore.WHITE + f"🔢 Jumlah: {Fore.GREEN}{config['jumlah']}")
+    print(Fore.WHITE + f"⏱️  Delay: {Fore.GREEN}{config['delay']} detik")
+    print(Fore.WHITE + f"⏳ Wait time: {Fore.GREEN}{config['wait_time']} detik")
+    print(Fore.CYAN + "="*60)
+    input("Tekan Enter...")
+
+def ubah_config():
+    """Ubah config"""
+    os.system('clear')
+    config = load_config()
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "⚙️  UBAH KONFIGURASI")
+    print(Fore.CYAN + "="*60)
+    config['nomor_target'] = input(f"Nomor [{config['nomor_target']}]: ") or config['nomor_target']
+    config['pesan'] = input(f"Pesan [{config['pesan']}]: ") or config['pesan']
+    config['jumlah'] = int(input(f"Jumlah [{config['jumlah']}]: ") or config['jumlah'])
+    config['delay'] = int(input(f"Delay [{config['delay']}]: ") or config['delay'])
+    save_config(config)
+    print(Fore.GREEN + "✅ Config diupdate!")
+    input("Tekan Enter...")
+
+def kirim_banyak_nomor(config):
+    """Kirim ke banyak nomor"""
+    os.system('clear')
+    print(Fore.CYAN + "="*60)
+    print(Fore.YELLOW + "👥 BANYAK NOMOR")
+    print(Fore.CYAN + "="*60)
+    
+    nomor_input = input("📱 Nomor (pisah koma): ")
+    daftar = [n.strip() for n in nomor_input.split(',')]
+    pesan = input(f"💬 Pesan [{config['pesan']}]: ") or config['pesan']
+    delay = int(input(f"⏱️ Delay [{config['delay']}]: ") or config['delay'])
+    
+    print(Fore.GREEN + f"👥 Target: {len(daftar)} nomor")
+    confirm = input(Fore.RED + "⚠️ Yakin? (y/n): ")
+    if confirm.lower() != 'y':
+        return
+    
+    print(Fore.YELLOW + "\n⏳ Membuka WhatsApp Web...")
+    time.sleep(5)
+    
+    for idx, nomor in enumerate(daftar, 1):
+        try:
+            print(Fore.WHITE + f"\n📨 [{idx}] {nomor}")
+            kit.sendwhatmsg_instantly(
+                phone_no=nomor,
+                message=pesan,
+                wait_time=config['wait_time'],
+                tab_close=True,
+                close_time=2
+            )
+            print(Fore.GREEN + f"✅ [{idx}] Terkirim!")
+            time.sleep(delay)
+        except Exception as e:
+            print(Fore.RED + f"❌ [{idx}] Gagal: {e}")
+    
+    print(Fore.GREEN + "\n✅ Selesai!")
+    input("Tekan Enter...")
+
+# ============================================
+# MAIN
+# ============================================
+
+def main():
+    """Program utama"""
+    while True:
+        tampilkan_banner()
+        menu_utama()
+        config = load_config()
+        pilihan = input("\nPilih (1-7): ")
+        
+        if pilihan == '1':
+            kirim_spam(config)
+        elif pilihan == '2':
+            print("⏰ Fitur jadwal di Termux")
+            input("Tekan Enter...")
+        elif pilihan == '3':
+            kirim_variasi(config)
+        elif pilihan == '4':
+            kirim_banyak_nomor(config)
+        elif pilihan == '5':
+            ubah_config()
+        elif pilihan == '6':
+            lihat_config()
+        elif pilihan == '7':
+            print("👋 Sampai jumpa!")
+            sys.exit()
+        else:
+            print("❌ Pilihan tidak valid!")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\n👋 Program dihentikan!")
+        sys.exit()
+    except Exception as e:
+        print(f"\n❌ Error: {e}")
+        input("Tekan Enter...")
